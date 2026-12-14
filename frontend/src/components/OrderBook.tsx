@@ -55,15 +55,23 @@ const Row = memo(function Row({
   )
 })
 
+// Running depth per level, computed outside render so the React Compiler
+// doesn't see a variable reassigned inside a render-time closure.
+function withCumulative(levels: Level[]) {
+  let running = 0
+  return levels.map((level) => {
+    running += level.quantity
+    return { level, cum: running }
+  })
+}
+
 export function OrderBook({ book }: { book: BookMsg | null }) {
   const bids = book?.bids.slice(0, DEPTH) ?? []
   const asks = book?.asks.slice(0, DEPTH) ?? []
   const max = maxQty([...bids, ...asks])
 
-  let cum = 0
-  const bidRows = bids.map((l) => ({ level: l, cum: (cum += l.quantity) }))
-  cum = 0
-  const askRows = asks.map((l) => ({ level: l, cum: (cum += l.quantity) }))
+  const bidRows = withCumulative(bids)
+  const askRows = withCumulative(asks)
   const asksDisplay = [...askRows].reverse()
 
   const mid =
